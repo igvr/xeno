@@ -122,6 +122,14 @@ The model tests need the synthetic packs; see [tests/README.md](tests/README.md)
 Design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); making a pack: [docs/RECIPE.md](docs/RECIPE.md). Third-party code:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+## Motherboard note
+
+If you are planning to build such a machine, pretty much the only motherboard choice is the **ASUS Z13PE-D16**.
+
+The Gigabyte **MS73-HB1 rev. 3** was tried with 2× Xeon Max 9462 QS and 2× Xeon Max 9480 (every BIOS / memory
+setting), and HBM always failed to train. At the same time, eBay sellers claim to have tested the QS variants to
+work on this motherboard. Gigabyte's support website and support itself are garbage. Fuck you, Gigabyte!
+
 ## License
 
 XENO's own code is under the [WTFPL](LICENSE). The vendored and ported parts keep their own licenses, listed in
