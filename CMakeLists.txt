@@ -34,6 +34,15 @@ include(XenoDeps)
 
 add_subdirectory(src)
 add_subdirectory(apps)
+# The CEEPUQ encoder for the Python quantization recipe (recipe/ceepuq_quant.py loads it with ctypes): the GPU Viterbi,
+# the host Viterbi, the trained tables and the tile packer behind a C ABI (needs the CUDA backend); and its host twin
+# with the scalar Viterbi and the reference decoders, for the recipe tests without a GPU.
+add_library(ceepuq_cpu SHARED recipe/native/ceepuq_cpu_capi.cpp)
+target_link_libraries(ceepuq_cpu PRIVATE xeno_core)
+if(TARGET xeno_cuda)
+  add_library(ceepuq_py SHARED recipe/native/ceepuq_capi.cu)
+  target_link_libraries(ceepuq_py PRIVATE xeno_core xeno_cuda)
+endif()
 if(XENO_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)

@@ -8,3 +8,5 @@ xeno_app(xeno xeno/main.cpp xeno/gen_options.cpp xeno/cmd_generate.cpp xeno/cmd_
 xeno_app(xeno-server xeno-server/main.cpp)
 xeno_app(xeno-convert xeno-convert/main.cpp xeno-convert/converter.cpp xeno-convert/convert_dsv4.cpp)
 xeno_app(xeno-gguf xeno-gguf/main.cpp xeno-gguf/builder.cpp xeno-gguf/builder_place.cpp xeno-gguf/builder_write.cpp)
+xeno_app(xeno-ceepuq-import xeno-ceepuq-import/main.cpp)
+xeno_app(xeno-plan xeno-plan/main.cpp)

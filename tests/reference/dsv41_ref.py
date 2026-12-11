@@ -37,7 +37,7 @@ Reference semantics (switches, recorded in meta.json):
     .json) replaced by the natural fp32 weights their stored records decode to (what the engine's CEEPUQ records
     hold, bit for bit in the rotated basis); they run as plain fp32 linears (no act-quant). Pairs with test_dsv41_ref
     --ceepuq <the layer files> --ceepuq-tables <their tables>. Needs the CEEPUQ encoder's Python module ceepuq_quant
-    (separate project; --ceepuq-py DIR) and its coder library (--ceepuq-lib / $CEEPUQ_LIB).
+    (recipe/, or --ceepuq-py DIR) and its coder library (--ceepuq-lib / $CEEPUQ_LIB, default build/libceepuq_py.so).
   * calibration variants (tolerances of test_dsv41_ref, compared with test_dsv41_ref --dumps): --numerics engine (the
     engine's activation numerics: bf16 inputs to FP8 linears, int8 per 32 to MXFP4 experts), --perturb EPS (relative
     noise per layer), --mutant (deliberately wrong models), --spec-from DIR (the drafter fed another dump's main
@@ -669,7 +669,8 @@ def main():
                          "instead of fp8 act-quant (tolerance calibration)")
     ap.add_argument("--ceepuq-recipe",
                     help="encoded CEEPUQ layers: their decoded routed experts replace the checkpoint's")
-    ap.add_argument("--ceepuq-py", help="directory of the CEEPUQ encoder's Python module ceepuq_quant")
+    ap.add_argument("--ceepuq-py", default=os.path.join(HERE, "..", "..", "recipe"),
+                    help="directory of the CEEPUQ encoder's Python module ceepuq_quant (default: recipe/)")
     ap.add_argument("--ceepuq-lib", help="CEEPUQ coder library for --ceepuq-recipe (default $CEEPUQ_LIB)")
     ap.add_argument("--ceepuq-tables", help="tables file for --ceepuq-recipe (default: the layers' tables_path)")
     ap.add_argument("--override", action="append", default=[], metavar="FIELD=JSON",

@@ -184,13 +184,13 @@ std::string write_layer(const std::string& path, int l, int E, int D, int I, uin
 void test_layer_sizes(const std::string& dir, std::mt19937& rng) {
   const int E = 6, D = 512, I = 384, nn = 4, l = 9;
   std::vector<std::vector<uint8_t>> recs;
-  const std::string path = write_layer(dir + "/L9.ceepuq", l, E, D, I, 0x5452510001ull, rng, recs);
+  const std::string path = write_layer(dir + "/L9.ceepuq", l, E, D, I, ceepuq::kDefaultSeed, rng, recs);
   for (const std::vector<double>& w : {std::vector<double>{}, std::vector<double>{1.0, 1.3, 0.7, 1.0}}) {
     std::vector<int> s13, s2;
     ceepuq_node_strips(I, D, nn, w, s13, s2);
     std::vector<uint8_t> keep = {1, 1, 0, 1, 1, 1};  // expert 2: GPU-segment only
     const CeepuqLayerSizes ls = ceepuq_layer_sizes(l, path, E, D, I, s13, s2, keep, w);
-    if (ls.seed != 0x5452510001ull || ls.l != l || ls.E != E || ls.nn != nn)
+    if (ls.seed != ceepuq::kDefaultSeed || ls.l != l || ls.E != E || ls.nn != nn)
       fail("layer sizes header", (double)ls.seed, l);
     for (int e = 0; e < E; ++e) {
       if (ls.keep[e] != keep[e]) fail("keep", e, ls.keep[e]);

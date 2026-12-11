@@ -42,7 +42,7 @@ def layer_records(path):
         return None
     with open(path, "rb") as f:
         head = f.read(32)  # LayerHeader: magic[4], int32 version, layer, E, D, I, uint64 seed
-        if len(head) < 32 or head[:4] != b"TRQL":
+        if len(head) < 32 or head[:4] != b"CPUQ":
             sys.exit(f"{path}: not a CEEPUQ layer file")
         e = struct.unpack_from("<i", head, 12)[0]
         off = struct.unpack(f"<{3 * e}Q", f.read(24 * e))

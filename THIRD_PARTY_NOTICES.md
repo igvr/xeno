@@ -10,6 +10,8 @@
 | [Xbyak](https://github.com/herumi/xbyak) 7.37 | `third_party/xbyak` | BSD-3-Clause | AMX kernel generation |
 | [ggml](https://github.com/ggml-org/llama.cpp) quantization code | `src/kernels/cuda/ggml` | MIT | GGUF block formats on the GPU |
 | [oneDNN](https://github.com/uxlfoundation/oneDNN) brgemm | `src/kernels/cpu/brgemm*` (port) | Apache-2.0 | AMX-BF16 GEMM blocking, loop order and microkernel |
+| [exllamav3](https://github.com/turboderp-org/exllamav3) quantizer | `recipe/ceepuq_quant.py` (port) | MIT | Hessian finalisation, LDLQ, global-scale search, scale refit (the CEEPUQ recipe) |
+| [dgx-spark-deepseek-v41](https://github.com/sudoingX/dgx-spark-deepseek-v41) recipe | `recipe/stream41.py` (adapted), `recipe/data/alpha_sensitivity.json` (data), `recipe/allocate.py`, `recipe/pass1.py` (methods) | Apache-2.0 | layer-streamed reference model, per-layer KL sensitivity α, allocation greedy, Hessian priors |
 
 Local changes to vendored code are marked `xeno patch: <what>` in the source:
 
@@ -19,4 +21,5 @@ Local changes to vendored code are marked `xeno patch: <what>` in the source:
 
 GGUF block layouts and codebooks in `src/kernels/cpu/gguf_*` follow ggml (MIT). The license texts are next to the
 vendored sources (cpp-httplib: the notice at the top of `httplib.h`); the oneDNN-derived files carry an attribution
-header.
+header. The recipe's ports name their source and what changed in their file headers; the license texts are in
+`recipe/licenses/`.

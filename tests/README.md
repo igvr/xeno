@@ -90,8 +90,8 @@ Variants:
       --drafter-experts f4 --gpu-attn --no-o-split
   cp data/packs/dsv41-syn-o1k/engram_meta.bin data/packs/dsv41-syn-o1k-gpa/
   ```
-* the dim-1024 checkpoint of the CEEPUQ rows (`--dim 1024`): its CEEPUQ layer files come from the CEEPUQ encoder, a
-  separate project (`dsv41_ref.py --ceepuq-recipe`).
+* the dim-1024 checkpoint of the CEEPUQ rows (`--dim 1024`): its CEEPUQ layer files come from the recipe's encoder
+  (`recipe/synth_ceepuq.py`, then `xeno-ceepuq-import`; `dsv41_ref.py --ceepuq-recipe` for the reference).
 * real checkpoint, first layers: `dsv41_ref.py --ckpt <dir> --layers 4 --prefill 300 --decode 4 --out <dumps>`,
   `xeno-convert ... --layers 0-3 --no-drafter`, `scripts/engram_meta.py --ckpt <dir> --out <pack>/engram_meta.bin`,
   `test_dsv41_ref <pack> <dumps>`.

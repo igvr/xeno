@@ -127,16 +127,6 @@ void decode_tile(const uint8_t* tile, int K, const int8_t* table, int16_t* codes
 // descending (stable), so 128-blocks of equal importance get one bit width each. perm[j] = original index at j.
 constexpr int kBlk = 128;
 
-// Block Hessians of one layer (calibration run → converter): hess_L<l>.bin
-//   HessHeader; double count[E]; uint16 perm[E][I]; then per expert (D + I) / 128 blocks (x blocks in natural order,
-//   then h blocks in P_e order), each the upper triangle (row-major, j >= i) of Σ x xᵀ (h side: Σ w_t h hᵀ, version 2)
-//   as float: 128·129/2 values.
-inline constexpr char kHessMagic[4] = {'T', 'R', 'Q', 'H'};  // on-disk format magic
-struct HessHeader {
-  char magic[4] = {kHessMagic[0], kHessMagic[1], kHessMagic[2], kHessMagic[3]};
-  int32_t version = 2, E = 0, D = 0, I = 0, B = kBlk;  // 2: h side token-weighted by 1 / mean(r²) (moe_calib.h hw)
-  int64_t tokens = 0;
-};
 constexpr int kTri = kBlk * (kBlk + 1) / 2;
 
 // Procedural signs of the two bases (one vector per layer and side; side 0 = hidden dim D, 1 = intermediate position
@@ -174,7 +164,9 @@ struct Tables {
 // table_K[v] · tscale_K · rs[row] · cs[col block] in the rotated basis; the expert's natural weights are
 //   w1, w3 (I×D): Pᵀ · unrot_rows(unrot_cols(W', s_hidden), s_inter)   (rows in P_e order → natural)
 //   w2 (D×I):     unrot_rows(unrot_cols(W', s_inter), s_hidden) · P    (cols in P_e order → natural)
-inline constexpr char kLayerMagic[4] = {'T', 'R', 'Q', 'L'};  // on-disk format magic
+inline constexpr char kLayerMagic[4] = {'C', 'P', 'U', 'Q'};  // on-disk format magic
+// The default basis seed of the encoder (LayerHeader::seed; its bytes spell "CPUQ"). A file carries its own seed.
+constexpr uint64_t kDefaultSeed = 0x435055510001ull;
 struct LayerHeader {
   char magic[4] = {kLayerMagic[0], kLayerMagic[1], kLayerMagic[2], kLayerMagic[3]};
   int32_t version = kVersion, layer = 0, E = 0, D = 0, I = 0;

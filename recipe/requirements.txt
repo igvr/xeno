@@ -1,0 +1,12 @@
+# The recipe's Python passes (torch with CUDA: https://pytorch.org/get-started/)
+torch
+safetensors
+numpy
+tokenizers
+# imported by the checkpoint's own inference/ code, which the passes run for every non-expert op
+transformers
+pillow
+sympy
+# the calibration set (recipe/calib/)
+pyarrow
+huggingface_hub

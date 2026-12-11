@@ -8,7 +8,8 @@ is memory-bandwidth bound, so the engine is built around keeping every weight by
   split column-parallel over the nodes at 16-row panel granularity; no weight byte crosses a node. Only activations
   (kilobytes) cross the mesh and UPI.
 * **Packed weight formats read in place.** AVX-512 VNNI / BF16 GEMVs and AMX kernels decode MXFP4, FP8, GGUF block
-  quants and **CEEPUQ** (trellis-coded routed experts, ~2–4 bits per weight) directly from their panels. Prefill GEMMs,
+  quants and **CEEPUQ** (trellis-coded routed experts, ~2–4 bits per weight; an EXL3-family code a CPU core decodes
+  3–4× faster than EXL3, [docs/CEEPUQ.md](docs/CEEPUQ.md)) directly from their panels. Prefill GEMMs,
   attention and the lightning indexer run on an AMX-BF16 brgemm generated at run time.
 * **Memory tiers.** Hot experts live in HBM, cold ones in DDR and move between the tiers by use (DSA copies); the GPU
   holds the attention of every conversation plus the hottest experts as exact MXFP4.
@@ -67,7 +68,8 @@ build/apps/xeno-gguf --model /path/to/model.gguf --out models/my-gguf-pack --gpu
 python3 scripts/engram_meta.py --ckpt /path/to/DeepSeek-V4.1-Flash --out models/my-pack/engram_meta.bin
 ```
 
-CEEPUQ expert records and their placement plan come from the separate CEEPUQ quantization project.
+CEEPUQ expert records and their placement plan come from the quantization recipe in `recipe/` (calibration, two
+passes over the checkpoint, allocation, `recipe/build_pack.sh`): [docs/RECIPE.md](docs/RECIPE.md).
 
 ```bash
 sudo scripts/setup-host.sh models/my-pack          # per boot: HBM online, 1 GiB pages, governor, DSA queues
@@ -114,9 +116,10 @@ The model tests need the synthetic packs; see [tests/README.md](tests/README.md)
 | `src/model` | DeepSeek-V4.1: layers, MoE, Engram, drafter, tiers, conversations |
 | `src/runtime` | engine, speculative decoding, sampler, chat template, conversation store |
 | `src/server` | HTTP server and the OpenAI API |
-| `apps/` | command-line tools |
+| `apps/` | command-line tools (engine, server, converters, `xeno-ceepuq-import`, `xeno-plan`) |
+| `recipe/` | the CEEPUQ quantization recipe (Python passes, the encoder's C ABI, tables, the served allocation) |
 
-Design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Third-party code:
+Design notes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); making a pack: [docs/RECIPE.md](docs/RECIPE.md). Third-party code:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
