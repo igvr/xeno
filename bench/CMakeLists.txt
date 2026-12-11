@@ -1,0 +1,3 @@
+add_executable(bench_stream bench_stream.cpp)
+xeno_target_flags(bench_stream)
+target_link_libraries(bench_stream PRIVATE xeno_core)

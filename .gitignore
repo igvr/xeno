@@ -1,0 +1,11 @@
+/build*/
+/models/
+/data/
+/out/
+compile_commands.json
+.cache/
+.claude/
+__pycache__/
+*.pyc
+.DS_Store
+/AGENTS.md

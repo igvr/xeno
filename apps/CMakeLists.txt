@@ -1,0 +1,10 @@
+function(xeno_app name)
+  add_executable(${name} ${ARGN})
+  xeno_target_flags(${name})
+  target_link_libraries(${name} PRIVATE xeno_core)
+endfunction()
+
+xeno_app(xeno xeno/main.cpp xeno/gen_options.cpp xeno/cmd_generate.cpp xeno/cmd_bench.cpp xeno/cmd_system.cpp)
+xeno_app(xeno-server xeno-server/main.cpp)
+xeno_app(xeno-convert xeno-convert/main.cpp xeno-convert/converter.cpp xeno-convert/convert_dsv4.cpp)
+xeno_app(xeno-gguf xeno-gguf/main.cpp xeno-gguf/builder.cpp xeno-gguf/builder_place.cpp xeno-gguf/builder_write.cpp)
