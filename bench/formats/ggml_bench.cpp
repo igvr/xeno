@@ -1,4 +1,4 @@
-// GGUF CPU MoE throughput: llama.cpp's ggml-cpu kernels (libggml of /home/i/llama.cpp, GGML_NATIVE build), the MoE FFN
+// GGUF CPU MoE throughput: llama.cpp's ggml-cpu kernels (libggml of a llama.cpp build with GGML_NATIVE), the MoE FFN
 // exactly as llama.cpp builds it: mul_mat_id(gate), mul_mat_id(up), swiglu, mul_mat_id(down), routing weights.
 // Weights in the CPU_REPACK extra buffer (llama.cpp's default for CPU weights: Q2_K / Q4_K take their repacked 8x8
 // kernels) or the plain CPU buffer. Every call routes all T rows to the same top-k experts; consecutive calls take
