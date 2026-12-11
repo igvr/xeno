@@ -11,14 +11,17 @@ void Dsv4Model::Impl::route_ahead(WorkerCtx& w, int l, int T, const MoeCpuArgs& 
   LayerW& lw = L[l];
   NodeScratch& s = ns[w.node];
   const int H = c.hc_mult, D = c.dim;
-  // the rows' expected experts (K per row, best first), row by row, without the GPU's: every node the same list, as
-  // the routing itself; and the rows each is expected for (the first A of a row's list)
+  // the rows' expected experts (K per row, best first), without the GPU's: every node the same list, as the routing
+  // itself; and the rows each is expected for (the first A of a row's list). Rank by rank over the rows (every row's
+  // first choice, then every row's second, ...): the waiting threads read the list from its head, the GPU's answer
+  // ends a step of several rows' reading well before the list ends (a third read at 3 rows, a seventh at 6), and a
+  // prediction holds the less often the lower its rank (a row's first choice 97 % of the time, its sixth 49 %).
   auto predict = [&](const int32_t* idx, int ld, int K) {
     int32_t ex[MoeFlow::kAhead];
     uint32_t rows[MoeFlow::kAhead];
     int n = 0;
-    for (int t = 0; t < T; ++t)
-      for (int k = 0; k < K; ++k) {
+    for (int k = 0; k < K; ++k)
+      for (int t = 0; t < T; ++t) {
         const int e = idx[(size_t)t * ld + k];
         if (!gpu.on.empty() && gpu.on[l][e]) continue;
         int j = 0;

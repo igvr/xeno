@@ -26,6 +26,20 @@ inline constexpr const char kFramePrefill[] = "prefill forward";
 // Names the calling thread; threads of one group (e.g. a NUMA node's workers) sort together.
 void name_thread(const char* name, int group = 0);
 
+// Sparse tracing (-DXENO_TRACY_SPARSE=ON): the scoped zones and the wait zones of a thread are recorded only while its
+// zones_on is set. The pool clears it on every worker but the first of each node (worker 0 is the dispatching
+// thread; a node's first worker gathers its node at the barriers, so the eight of them show which node a barrier
+// waited for): a decode step is then a few thousand zones instead of a few hundred thousand, so the trace neither
+// slows the step nor outgrows the memory the model leaves. Without the option every thread records (zones_on is
+// constant true).
+#if defined(TRACY_ENABLE) && defined(XENO_TRACY_SPARSE)
+inline thread_local bool zones_on = true;
+inline void zones_thread(bool on) { zones_on = on; }
+#else
+inline constexpr bool zones_on = true;
+inline void zones_thread(bool) {}
+#endif
+
 inline void alloc(const void* p, size_t bytes, const char* pool) {
   (void)p, (void)bytes, (void)pool;
   TracyAllocN(p, bytes, pool);
@@ -43,7 +57,7 @@ class LazyZone {
 #ifdef TRACY_ENABLE
   explicit LazyZone(const tracy::SourceLocationData* loc) : loc_(loc) {}
   void open() {
-    if (!zone_) zone_.emplace(loc_);
+    if (!zone_ && zones_on) zone_.emplace(loc_);
   }
 
  private:
@@ -55,6 +69,13 @@ class LazyZone {
 };
 
 }  // namespace xeno::trace
+
+#if defined(TRACY_ENABLE) && defined(XENO_TRACY_SPARSE)
+#undef ZoneScoped
+#undef ZoneScopedN
+#define ZoneScoped SuppressVarShadowWarning(ZoneNamed(___tracy_scoped_zone, ::xeno::trace::zones_on))
+#define ZoneScopedN(name) SuppressVarShadowWarning(ZoneNamedN(___tracy_scoped_zone, name, ::xeno::trace::zones_on))
+#endif
 
 #ifdef TRACY_ENABLE
 #define XENO_LAZY_ZONE(var, name)                                                                                    \

@@ -37,18 +37,16 @@ uint64_t Dsv4Model::Impl::gattn_submit(WorkerCtx& w, int l, int pos, int T, bool
 }
 
 // every worker: the call's completion, reading what route_ahead / the barrier hints left meanwhile
-void Dsv4Model::Impl::gattn_wait(WorkerCtx& w, int l, int pos, int T, bool kv_only, uint64_t want, bool loads) {
+void Dsv4Model::Impl::gattn_wait(WorkerCtx& w, int l, int pos, int T, bool kv_only, uint64_t want) {
   ZoneScopedN("wait: gpu attention");
   AheadReads* ap = ahead.pf.empty() ? nullptr : &ahead.pf[w.tid];
   if (!gattn.dev->done(want)) amx_release();
   while (!gattn.dev->done(want)) {
-    if (ahead_step(ap, loads)) {  // route_ahead's ranges: 16 lines, then look again
-      if (!loads) cpu_relax();
-    } else if (w.pf_left) {
+    if (ahead_step(ap)) continue;  // route_ahead's ranges: 16 lines, then look again
+    if (w.pf_left)
       w.pf_step(), cpu_relax();  // (what was hinted: the wait is the longest idle time of a step)
-    } else {
+    else
       wait_cycles(2000);
-    }
   }
   if (ap) ap->n = ap->i = 0;  // (what is left the step reads itself)
   std::atomic_thread_fence(std::memory_order_acquire);
@@ -217,14 +215,9 @@ void Dsv4Model::Impl::o_cpu_part(WorkerCtx& w, int l, int T, uint64_t want, cons
   const PackedMat& pb = lw.wo_b.part[w.node];
   const int bc0 = (int)(cb / kChunk), bc1 = pb.N ? pb.nchunks() : 0;
   const int a0 = os.a0, a1 = os.a1, b0 = os.b0, b1 = os.b1;
-  // the thread's panels into its L2 while the GPU computes: wo_a's whole, wo_b's chunks [bc0, bc1) and scale tail.
-  // Loads, not prefetches: a core drops the prefetches it has no request buffer for, and a waiting thread issues
-  // them faster than memory answers.
-  struct R {
-    const uint8_t* p;
-    size_t n;
-  };
-  R rs[24];
+  // the thread's panels into its L2 while the GPU computes (read_step): wo_a's whole, wo_b's chunks [bc0, bc1) and
+  // scale tail
+  MoeRange rs[24];
   int nr = 0;
   for (int g = Gg, q = 0; g < G && nr < 12 && q < a1; ++g) {
     const PackedMat& pm = lw.wo_a_g[g].part[w.node];
@@ -243,15 +236,8 @@ void Dsv4Model::Impl::o_cpu_part(WorkerCtx& w, int l, int T, uint64_t want, cons
   }
   int ri = 0;
   size_t off = 0;
-  while (!gattn.dev->o_ready(want)) {
-    if (ri < nr) {
-      const size_t n = std::min<size_t>(rs[ri].n - off, 16 * 64);
-      for (size_t o = 0; o < n; o += 64) (void)*(const volatile uint8_t*)(rs[ri].p + off + o);
-      if ((off += n) >= rs[ri].n) ++ri, off = 0;
-    } else {
-      wait_cycles(1000);
-    }
-  }
+  while (!gattn.dev->o_ready(want))
+    if (!read_step(rs, nr, ri, off)) wait_cycles(1000);
   std::atomic_thread_fence(std::memory_order_acquire);
   // the groups' o rows: bf16 -> fp32 [group][T][KG] and their activations, per (group, row, 128 columns). The call's
   // merge has quant-simmed them (o_act_quant): fixed points of fp8_quant_sim (test_hc_ops), nothing to do again
@@ -313,12 +299,8 @@ void Dsv4Model::Impl::o_dev_part(WorkerCtx& w, int l, uint64_t want, const OShar
   const uint16_t* ob = oshare.obuf[s.set];
   const PackedMat& pb = lw.wo_b_c.part[w.node];
   const int a0 = os.a0, a1 = os.a1, b0 = os.b0, b1 = os.b1;
-  // what the thread will read into its L2 while the GPU computes (loads: o_cpu_part), then the experts' ranges
-  struct Rg {
-    const uint8_t* p;
-    size_t n;
-  };
-  Rg rs[24];
+  // what the thread will read into its L2 while the GPU computes (read_step), then the experts' ranges
+  MoeRange rs[24];
   int nr = 0;
   for (int g = Gg, q = 0; g < G && nr < 12 && q < a1; ++g) {
     const PackedMat& pm = lw.wo_a_g[g].part[w.node];
@@ -331,19 +313,9 @@ void Dsv4Model::Impl::o_dev_part(WorkerCtx& w, int l, uint64_t want, const OShar
   AheadReads* ap = ahead.pf.empty() ? nullptr : &ahead.pf[w.tid];
   int ri = 0;
   size_t off = 0;
-  auto wait_read = [&](auto&& ready) {
-    while (!ready()) {
-      if (ri < nr) {
-        const size_t n = std::min<size_t>(rs[ri].n - off, 16 * 64);
-        for (size_t o = 0; o < n; o += 64) (void)*(const volatile uint8_t*)(rs[ri].p + off + o);
-        if ((off += n) >= rs[ri].n) ++ri, off = 0;
-      } else if (!ahead_step(ap, true)) {
-        wait_cycles(1000);
-      }
-    }
-    std::atomic_thread_fence(std::memory_order_acquire);
-  };
-  wait_read([&] { return gattn.dev->o_ready(want); });
+  while (!gattn.dev->o_ready(want))
+    if (!read_step(rs, nr, ri, off) && !ahead_step(ap)) wait_cycles(1000);
+  std::atomic_thread_fence(std::memory_order_acquire);
   float* x = s.o_cg + (size_t)w.ltid * oshare.dev_xn;  // a row in fp32 (bf16 values)
   // wo_a: this thread's panels of the groups, from the group's o row
   for (int gr = Gg, q = 0; gr < G; ++gr) {
@@ -395,7 +367,7 @@ void Dsv4Model::Impl::gattn_finish(WorkerCtx& w, int l, int pos, int T, uint64_t
       for (int p = 0; p < pm.npanels(); ++p) w.prefetch_hint_add(pm.panel(p) + cb * h.qb, cb * (h.qe - h.qb));
     }
     colpar_hint(w, lw.gate, false, true, T);
-    gattn_wait(w, l, pos, T, false, want, osh && oshare.dev);
+    gattn_wait(w, l, pos, T, false, want);
     if (osh) o_add(w, l, T, os);
     w.barrier_all();
     hc_post(w, out_buf(w), T, nullptr, fuse || hc.own);  // (owned by token: hc_pre_own below takes the same rows)

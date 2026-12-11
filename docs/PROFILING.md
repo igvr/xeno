@@ -19,6 +19,30 @@ tracy-capture -o bench.tracy -a 127.0.0.1                  # in another shell; o
 The profiler GUI and `tracy-capture` must be the same Tracy version (0.15); both build from the Tracy sources that
 CMake fetches into `build-tracy/_deps/tracy-src` (`profiler/` and `capture/`).
 
+## Timing decode steps: the sparse build
+
+With every worker recording, a decode step is a few hundred thousand zones: the step runs slower than it does
+untraced, and a capture of a few hundred steps of a model that fills the machine's memory can take what is left of it
+(the kernel then kills the engine). To time steps, build with `-DXENO_TRACY_SPARSE=ON`:
+
+```bash
+cmake -S . -B build-tracy -G Ninja -DXENO_TRACY=ON -DXENO_TRACY_SPARSE=ON
+```
+
+Only the first worker of each node and the side threads then record scoped and wait zones (`trace::zones_on`, set per
+thread by the pool). Worker 0 shows every phase of a step; the other nodes' first workers gather their nodes at the
+barriers, so their `wait: barrier` zones show which node a barrier waited for. Frames, plots, messages and memory
+events are recorded as before. Two more things keep a traced run at the untraced speed:
+
+- `TRACY_NO_SYS_TRACE=1` in the engine's environment: Tracy's system sampling (context switches, call stacks) is on
+  wherever `perf_event_paranoid` allows it and costs several percent.
+- the host prepared as `scripts/bench.sh` prepares it (`quiet_memory`, the rest power profile, `cap_sys_rawio` on the
+  traced binary). Without it the fit check can leave the o-share copies and the head's int8 copy out, and the trace is
+  of a slower engine than the one that serves: the load log says so (`o-share ... not used`, `head int8 copy not
+  made`).
+
+Check the traced run's tok/s against an untraced one before reading the zones.
+
 ## What is recorded
 
 | kind | names | where |

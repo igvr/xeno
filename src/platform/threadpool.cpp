@@ -210,6 +210,7 @@ ThreadPool::~ThreadPool() {
 void ThreadPool::worker_main(int tid) {
   WorkerCtx& c = ctx_[tid];
   trace::name_thread(fmt::format("worker {}", tid).c_str(), c.node + 1);
+  trace::zones_thread(c.ltid == 0);  // sparse tracing: a node's first worker records the job's phases
   pin_thread_to_cpu(topo_.nodes[c.node].cpus[c.ltid]);
   prefer_node_memory(c.node);
   uint64_t seen = 0;

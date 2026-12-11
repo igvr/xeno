@@ -12,6 +12,7 @@ endif()
 
 option(XENO_CUDA "Build the CUDA backend" ON)
 option(XENO_TRACY "Build with Tracy instrumentation (on demand: costs nothing until a profiler connects)" OFF)
+option(XENO_TRACY_SPARSE "With XENO_TRACY: record the zones of each node's first worker and of the side threads only (a traced step keeps its speed)" OFF)
 option(XENO_NATIVE "Tune for the build machine instead of Sapphire Rapids" OFF)
 option(XENO_BUILD_TESTS "Build the tests" ON)
 option(XENO_BUILD_BENCH "Build the micro-benchmarks" ON)
@@ -21,6 +22,10 @@ if(CCACHE_PROGRAM)
   set(CMAKE_C_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
   set(CMAKE_CXX_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
   set(CMAKE_CUDA_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
+endif()
+
+if(XENO_TRACY AND XENO_TRACY_SPARSE)
+  add_compile_definitions(XENO_TRACY_SPARSE)
 endif()
 
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)

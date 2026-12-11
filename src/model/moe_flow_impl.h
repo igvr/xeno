@@ -127,7 +127,7 @@ struct FlowIdle {
     if (!idle) {
       idle = true, amx_release();
 #ifdef TRACY_ENABLE
-      zone = ___tracy_emit_zone_begin(&kLoc, 1);
+      zone = ___tracy_emit_zone_begin(&kLoc, trace::zones_on);
 #endif
     }
     const WaitConfig& c = wait_config();

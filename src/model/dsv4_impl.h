@@ -333,7 +333,7 @@ struct Dsv4Model::Impl {
   }
   uint64_t gattn_submit(WorkerCtx& w, int l, int pos, int T, bool kv_only, int r0 = 0);
   uint64_t gattn_submit_multi(WorkerCtx& w, int l, const GpuAttn::Call* cs, int n);
-  void gattn_wait(WorkerCtx& w, int l, int pos, int T, bool kv_only, uint64_t want, bool loads = false);
+  void gattn_wait(WorkerCtx& w, int l, int pos, int T, bool kv_only, uint64_t want);
   // Worker 0 launches the step's next call ahead of its rows (GpuAttn::prelaunch), in the decode buffer set in place
   // or (other) the other one; the second form is for the pool's thread before the workers start
   void gattn_ahead(WorkerCtx& w, int l, int pos, int T, bool other = false) {

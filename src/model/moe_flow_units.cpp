@@ -12,7 +12,8 @@ bool flow_prep_blocks(const MoeCpuArgs& a, int ai, MoeFlow& F) {
   const std::vector<int>& toks = (*a.tokens)[(*a.active)[ai]];
   const CeepuqAct& H = *a.ceepuq_h;
   const int A = a.A, nbi = a.I / ceepuq::kBlk;
-  ZoneNamedN(zone, "moe prep h", F.pb_cur[ai].v.load(std::memory_order_relaxed) < nbi);  // (idle helpers find none)
+  ZoneNamedN(zone, "moe prep h",
+             trace::zones_on && F.pb_cur[ai].v.load(std::memory_order_relaxed) < nbi);  // (idle helpers find none)
   bool did = false;
   for (int cb; F.pb_cur[ai].v.load(std::memory_order_relaxed) < nbi && (cb = F.pb_cur[ai].v.fetch_add(1, std::memory_order_relaxed)) < nbi;) {
     for (int i = 0; i < (int)toks.size(); ++i) {

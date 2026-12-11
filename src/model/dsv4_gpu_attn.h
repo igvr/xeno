@@ -63,20 +63,18 @@ struct alignas(64) AheadReads {
   size_t off = 0;
 };
 
-// The next 16 lines of a waiting worker's ranges (false: none left). loads: read them, not hint them — a core drops
-// the hints it has no request buffer for, which a thread with little time to wait cannot afford.
-inline bool ahead_step(AheadReads* ap, bool loads) {
-  if (!ap || ap->i >= ap->n) return false;
-  const MoeRange& rg = ap->r[ap->i];
-  const size_t nb = std::min<size_t>(rg.n - ap->off, 16 * 64);
-  const char* p = (const char*)rg.p + ap->off;
-  if (loads)
-    for (size_t o = 0; o < nb; o += 64) (void)*(const volatile char*)(p + o);
-  else
-    for (size_t o = 0; o < nb; o += 64) _mm_prefetch(p + o, _MM_HINT_T1);
-  if ((ap->off += nb) >= rg.n) ++ap->i, ap->off = 0;
+// A waiting thread's next 16 lines of ranges r[i .. n), from byte off of r[i] (false: none left), loaded, not hinted:
+// a core drops the hints it has no fill buffer for, while the list would count them as read, and a thread with little
+// time to wait has to find in its cache what the list passed over (with hints, every layer of a 2 .. 6 row step took
+// 4 .. 7 us longer).
+inline bool read_step(const MoeRange* r, int n, int& i, size_t& off) {
+  if (i >= n) return false;
+  const size_t nb = std::min<size_t>(r[i].n - off, 16 * 64);
+  for (size_t o = 0; o < nb; o += 64) (void)*(const volatile uint8_t*)(r[i].p + off + o);
+  if ((off += nb) >= r[i].n) ++i, off = 0;
   return true;
 }
+inline bool ahead_step(AheadReads* ap) { return ap && read_step(ap->r, ap->n, ap->i, ap->off); }
 
 struct RouteAhead {
   float* gate = nullptr;       // [kDecodeMaxT][n_experts] the predicted gate rows
