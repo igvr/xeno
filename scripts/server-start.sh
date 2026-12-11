@@ -10,7 +10,7 @@
 #
 # Environment:
 #   PACK       the pack (default models/dsv41-b0x-a1 in this repository; --pack among the options wins)
-#   TEMP       temperature of requests that do not set one (default 0: greedy)
+#   TEMP       temperature of requests that do not set one (default 1; 0 = greedy)
 #   TOP_P      top_p of requests that do not set one (default 1)
 #   HOST       address to listen on (default 0.0.0.0)
 #   PORT       default 8080
@@ -39,7 +39,7 @@ STOREDIR=${STOREDIR-$XENO_REPO/data/park}
 HOST=${HOST:-0.0.0.0}
 PORT=${PORT:-8080}
 HK=${HK:-}
-TEMP=${TEMP:-0}
+TEMP=${TEMP:-1}
 TOP_P=${TOP_P:-1}
 [ "$HK" != auto ] || HK=$(housekeeping_cpus)
 envfile=$HOME/.config/xeno/server.env
