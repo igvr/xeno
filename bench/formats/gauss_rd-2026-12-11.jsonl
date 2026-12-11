@@ -1,0 +1,20 @@
+{"type": "iq2_xxs", "bpw": 2.0625, "D": 0.11816, "bits_above": 0.5219}
+{"type": "iq2_xs", "bpw": 2.3125, "D": 0.08866, "bits_above": 0.5647}
+{"type": "iq2_s", "bpw": 2.5625, "D": 0.06188, "bits_above": 0.5553}
+{"type": "iq2_ks", "bpw": 2.1914, "D": 0.09650, "bits_above": 0.5048}
+{"type": "iq2_k", "bpw": 2.3750, "D": 0.07769, "bits_above": 0.5319}
+{"type": "iq2_kl", "bpw": 2.6914, "D": 0.05259, "bits_above": 0.5669}
+{"type": "iq2_kt", "bpw": 2.1328, "D": 0.08704, "bits_above": 0.3717}
+{"type": "q2_K", "bpw": 2.6250, "D": 0.07215, "bits_above": 0.7286}
+{"type": "iq3_xxs", "bpw": 3.0625, "D": 0.03298, "bits_above": 0.6015}
+{"type": "iq3_s", "bpw": 3.4375, "D": 0.01871, "bits_above": 0.5676}
+{"type": "iq3_ks", "bpw": 3.1914, "D": 0.02250, "bits_above": 0.4543}
+{"type": "iq3_k", "bpw": 3.4375, "D": 0.01720, "bits_above": 0.5069}
+{"type": "iq3_kt", "bpw": 3.1328, "D": 0.02375, "bits_above": 0.4348}
+{"type": "q3_K", "bpw": 3.4375, "D": 0.02086, "bits_above": 0.6459}
+{"type": "iq4_xs", "bpw": 4.2500, "D": 0.00557, "bits_above": 0.5057}
+{"type": "iq4_ks", "bpw": 4.2578, "D": 0.00514, "bits_above": 0.4554}
+cluster_points: Oops. Cluster 4 has no points:  0 1 0 0
+cluster_points: 1 out of 625 clusters dir not have any points
+{"type": "iq4_kt", "bpw": 4.0078, "D": 0.00754, "bits_above": 0.4823}
+{"type": "q4_K", "bpw": 4.5000, "D": 0.00499, "bits_above": 0.6760}
