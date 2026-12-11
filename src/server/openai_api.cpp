@@ -46,10 +46,10 @@ bool parse_chat(Json& j, std::vector<ChatMessage>& msgs, ChatOptions& co, std::s
   return true;
 }
 
-void apply_sampling(const Json& j, int max_seq, GenRequest& rq) {
+void apply_sampling(const Json& j, int max_seq, double temperature, double top_p, GenRequest& rq) {
   rq.max_tokens = (int)j.get_int("max_completion_tokens", j.get_int("max_tokens", max_seq));
-  rq.sampling.temperature = (float)j.get_num("temperature", 1.0);
-  rq.sampling.top_p = (float)j.get_num("top_p", 1.0);
+  rq.sampling.temperature = (float)j.get_num("temperature", temperature);
+  rq.sampling.top_p = (float)j.get_num("top_p", top_p);
   rq.sampling.top_k = (int)j.get_int("top_k", 0);
   rq.sampling.min_p = (float)j.get_num("min_p", 0.0);
   if (j.has("seed")) rq.sampling.seed = (uint64_t)j["seed"].i64();

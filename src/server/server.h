@@ -24,6 +24,8 @@ struct ServerOptions {
   std::string api_key;       // non-empty: every request but GET /health carries "Authorization: Bearer KEY" (else 401)
   int drafts = -1;           // GenRequest::speculative of every request (-1: adaptive)
   double heartbeat = 5;      // seconds between SSE comment lines on a stream; 0 = none
+  double temperature = 1.0;  // for requests without "temperature" (the OpenAI API's default)
+  double top_p = 1.0;        // for requests without "top_p"
   bool reuse = true;         // false: every request starts from an empty model (no prefix cache, snapshot or store)
   bool idle_prefill = true;  // the next turn's known part is prefilled while the engine is idle
 };

@@ -23,9 +23,9 @@ bool parse_chat(Json& body, std::vector<ChatMessage>& msgs, ChatOptions& co, std
 // OpenAI content: a string or [{type: text, text}]; a string is moved out of the DOM
 std::string take_text(Json& content);
 
-// The sampling and stop settings of a request body. No max_tokens: up to the end of the context (agent clients send
-// none and write tool calls longer than any fixed cap).
-void apply_sampling(const Json& body, int max_seq, GenRequest& rq);
+// The sampling and stop settings of a request body; temperature and top_p it leaves out take the server's defaults.
+// No max_tokens: up to the end of the context (agent clients send none and write tool calls longer than any fixed cap).
+void apply_sampling(const Json& body, int max_seq, double temperature, double top_p, GenRequest& rq);
 
 // "tool_calls", "length" or "stop"
 const char* finish_reason(const GenStats& st, int max_tokens, bool tool_calls);

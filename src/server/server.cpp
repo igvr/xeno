@@ -170,7 +170,7 @@ struct Server::Impl {
 GenRequest Server::Impl::base_request(const Json& j) const {
   GenRequest rq;
   rq.fresh = !opt.reuse;
-  apply_sampling(j, eng.model().max_seq(), rq);
+  apply_sampling(j, eng.model().max_seq(), opt.temperature, opt.top_p, rq);
   rq.speculative = opt.drafts;
   return rq;
 }

@@ -9,7 +9,9 @@
 # directory this is started in, which becomes the unit's working directory.
 #
 # Environment:
-#   PACK       the pack (required unless --pack is among the options)
+#   PACK       the pack (default models/dsv41-b0x-a1 in this repository; --pack among the options wins)
+#   TEMP       temperature of requests that do not set one (default 0: greedy)
+#   TOP_P      top_p of requests that do not set one (default 1)
 #   HOST       address to listen on (default 0.0.0.0)
 #   PORT       default 8080
 #   STOREDIR   conversation store directory (default data/park in this repository; "" = no store on disk)
@@ -25,7 +27,7 @@ if [ "$(id -u)" = 0 ]; then
     exit 1
   fi
   keep=()
-  for v in PACK HOST PORT STOREDIR HK LOG XENO_BIN; do [ -z "${!v+x}" ] || keep+=("$v=${!v}"); done
+  for v in PACK HOST PORT STOREDIR HK LOG XENO_BIN TEMP TOP_P; do [ -z "${!v+x}" ] || keep+=("$v=${!v}"); done
   exec sudo -u "$SUDO_USER" env XDG_RUNTIME_DIR="/run/user/$SUDO_UID" \
     DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$SUDO_UID/bus" "${keep[@]}" "$0" "$@"
 fi
@@ -37,11 +39,13 @@ STOREDIR=${STOREDIR-$XENO_REPO/data/park}
 HOST=${HOST:-0.0.0.0}
 PORT=${PORT:-8080}
 HK=${HK:-}
+TEMP=${TEMP:-0}
+TOP_P=${TOP_P:-1}
 [ "$HK" != auto ] || HK=$(housekeeping_cpus)
 envfile=$HOME/.config/xeno/server.env
 
 [ -x "$server" ] || die "$server is not built (XENO_BIN)"
-pack=${PACK:-}
+pack=${PACK:-$XENO_REPO/models/dsv41-b0x-a1}
 args=()
 for ((i = 1; i <= $#; i++)); do
   case "${!i}" in
@@ -56,6 +60,8 @@ given --store-dir "$@" || [ -z "$STOREDIR" ] || args+=(--store-dir "$STOREDIR")
 given --housekeeping-cpus "$@" || [ -z "$HK" ] || args+=(--housekeeping-cpus "$HK")
 given --host "$@" || args+=(--host "$HOST")
 given --port "$@" || args+=(--port "$PORT")
+given --temp "$@" || args+=(--temp "$TEMP")
+given --top-p "$@" || args+=(--top-p "$TOP_P")
 
 require_no_engine
 systemctl --user reset-failed xeno-server 2> /dev/null || true

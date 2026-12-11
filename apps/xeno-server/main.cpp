@@ -1,6 +1,7 @@
 // xeno-server: the engine behind an OpenAI-compatible HTTP API (server/server.h).
-//   xeno-server --pack DIR [--host 0.0.0.0] [--port 8080] [--drafts K|auto] [--heartbeat SEC] [--api-key KEY]
-//               [--no-reuse] [--no-idle-prefill] [--log-level LEVEL] + the engine options (runtime/engine_cli.h)
+//   xeno-server --pack DIR [--host 0.0.0.0] [--port 8080] [--drafts K|auto] [--heartbeat SEC] [--temp T] [--top-p P]
+//               [--api-key KEY] [--no-reuse] [--no-idle-prefill] [--log-level LEVEL] + the engine options
+//               (runtime/engine_cli.h)
 #include "core/log.h"
 #include "runtime/engine.h"
 #include "runtime/engine_cli.h"
@@ -24,6 +25,12 @@ int main(int argc, char** argv) {
                  "SSE comment line while a stream waits or prefills, every SEC seconds (0 = none)")
       ->check(CLI::NonNegativeNumber)
       ->type_name("SEC")
+      ->capture_default_str();
+  app.add_option("--temp", so.temperature, "temperature of requests that do not set one (0 = greedy)")
+      ->check(CLI::NonNegativeNumber)
+      ->capture_default_str();
+  app.add_option("--top-p", so.top_p, "top_p of requests that do not set one")
+      ->check(CLI::Range(0.0, 1.0))
       ->capture_default_str();
   app.add_option("--api-key", so.api_key, "required as \"Authorization: Bearer KEY\" (all but GET /health)")
       ->envname("XENO_API_KEY");
